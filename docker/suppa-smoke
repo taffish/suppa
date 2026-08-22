@@ -1,0 +1,197 @@
+#!/bin/sh
+set -eu
+
+mode=${1:-}
+
+new_tmp() {
+  smoke_tmp="/tmp/taf-suppa-${mode}-$$"
+  rm -rf "$smoke_tmp"
+  mkdir -p "$smoke_tmp"
+  trap 'rm -rf "$smoke_tmp"' 0 1 2 3 15
+  cd "$smoke_tmp"
+}
+
+case "$mode" in
+  buildtime)
+    test "$(suppa.py --version)" = 'SUPPA 2.3'
+    suppa.py --help 2>&1 | grep -F 'generateEvents' >/dev/null
+    python3 -c 'import numpy, pandas, scipy, sklearn, statsmodels, matplotlib; import sys; sys.path.insert(0, "/opt/suppa"); import eventGenerator, psiCalculator, psiPerGene, significanceCalculator, eventClusterer, fileMerger'
+    ;;
+
+  identity)
+    test "$(suppa --version)" = 'SUPPA 2.3'
+    test "$(suppa.py --version)" = 'SUPPA 2.3'
+    grep -Fx 'upstream_tag=v2.4' /opt/suppa/share/provenance/source.txt >/dev/null
+    grep -Fx 'upstream_commit=cda335d4a028c1af3ade440b856df61753f18a99' /opt/suppa/share/provenance/source.txt >/dev/null
+    grep -Fx 'runtime_version_banner=SUPPA 2.3' /opt/suppa/share/provenance/source.txt >/dev/null
+    echo 'a71b3017dd13ceb4b8b837dfae201eb3bc55fb11dfcb201434f6ff1e4733093c  /opt/suppa/share/source/suppa-v2.4.tar.gz' | sha256sum -c -
+    grep -Fx 'The MIT License (MIT)' /opt/suppa/LICENSE.txt >/dev/null
+    test -s /opt/suppa/share/provenance/debian-packages.tsv
+    test -s /opt/suppa/share/provenance/python-packages.txt
+    test -s /opt/suppa/share/provenance/r-packages.tsv
+    python3 -c 'import numpy, pandas, scipy, sklearn, statsmodels, matplotlib; import sys; sys.path.insert(0, "/opt/suppa"); import eventGenerator, psiCalculator, psiPerGene, significanceCalculator, eventClusterer, fileMerger'
+    Rscript -e 'stopifnot(all(vapply(c("scales","ggplot2","ggrepel"), requireNamespace, logical(1), quietly=TRUE)))'
+    echo 'suppa-identity-ok'
+    ;;
+
+  interfaces)
+    suppa.py --help 2>&1 | grep -F 'SUPPA allows you to generate' >/dev/null
+    suppa.py generateEvents --help 2>&1 | grep -F -- '--event-type' >/dev/null
+    suppa.py psiPerEvent --help 2>&1 | grep -F -- '--ioe-file' >/dev/null
+    suppa.py psiPerIsoform --help 2>&1 | grep -F -- '--gtf-file' >/dev/null
+    suppa.py diffSplice --help 2>&1 | grep -F -- '--method' >/dev/null
+    suppa.py clusterEvents --help 2>&1 | grep -F -- '--clustering' >/dev/null
+    suppa.py joinFiles --help 2>&1 | grep -F -- '--file-extension' >/dev/null
+    multipleFieldSelection.py --help 2>&1 | grep -F -- '--key-field' >/dev/null
+    generate_boxplot_event.py --help 2>&1 | grep -F -- '--groups' >/dev/null
+    ;;
+
+  events)
+    new_tmp
+    cat > tiny.gtf <<'EOF'
+chr1	tiny	exon	1	100	.	+	.	gene_id "G1"; transcript_id "T1";
+chr1	tiny	exon	201	300	.	+	.	gene_id "G1"; transcript_id "T1";
+chr1	tiny	exon	401	500	.	+	.	gene_id "G1"; transcript_id "T1";
+chr1	tiny	exon	1	100	.	+	.	gene_id "G1"; transcript_id "T2";
+chr1	tiny	exon	401	500	.	+	.	gene_id "G1"; transcript_id "T2";
+EOF
+    suppa.py generateEvents -i tiny.gtf -o events -f ioe -e SE >run.log 2>&1
+    test -s events_SE_strict.ioe
+    test -s events_SE_strict.gtf
+    grep -F 'G1;SE:chr1:' events_SE_strict.ioe >/dev/null
+    grep -F 'track name=SE visibility=2' events_SE_strict.gtf >/dev/null
+    ;;
+
+  quantification)
+    new_tmp
+    cat > events.ioe <<'EOF'
+seqname	gene_id	event_id	alternative_transcripts	total_transcripts
+chr1	G1	G1;SE:chr1:100-201:300-401:+	T1	T1,T2
+EOF
+    cat > expression.tpm <<'EOF'
+sample1	sample2
+T1	8	2
+T2	2	8
+EOF
+    suppa.py psiPerEvent -i events.ioe -e expression.tpm -o event >event.log 2>&1
+    test -s event.psi
+    grep -F 'G1;SE:chr1:100-201:300-401:+' event.psi >/dev/null
+    grep -F '0.8' event.psi >/dev/null
+    cat > tiny.gtf <<'EOF'
+chr1	tiny	exon	1	100	.	+	.	gene_id "G1"; transcript_id "T1";
+chr1	tiny	exon	201	300	.	+	.	gene_id "G1"; transcript_id "T1";
+chr1	tiny	exon	1	100	.	+	.	gene_id "G1"; transcript_id "T2";
+chr1	tiny	exon	401	500	.	+	.	gene_id "G1"; transcript_id "T2";
+EOF
+    suppa.py psiPerIsoform -g tiny.gtf -e expression.tpm -o transcript >isoform.log 2>&1
+    test -s transcript_isoform.psi
+    grep -F 'G1;T1' transcript_isoform.psi >/dev/null
+    cp event.psi first.psi
+    cp event.psi second.psi
+    suppa.py joinFiles -i first.psi second.psi -f psi -o joined >join.log 2>&1
+    test -s joined.psi
+    grep -F 'first_sample1' joined.psi >/dev/null
+    ;;
+
+  differential)
+    new_tmp
+    cat > events.ioe <<'EOF'
+seqname	gene_id	event_id	alternative_transcripts	total_transcripts
+chr1	G1	G1;SE:chr1:100-201:300-401:+	T1	T1,T2
+EOF
+    cat > control.psi <<'EOF'
+control1	control2
+G1;SE:chr1:100-201:300-401:+	0.10	0.20
+EOF
+    cat > treated.psi <<'EOF'
+treated1	treated2
+G1;SE:chr1:100-201:300-401:+	0.80	0.90
+EOF
+    cat > control.tpm <<'EOF'
+control1	control2
+T1	10	11
+T2	10	9
+EOF
+    cat > treated.tpm <<'EOF'
+treated1	treated2
+T1	12	13
+T2	8	7
+EOF
+    suppa.py diffSplice -m classical \
+      -p control.psi treated.psi \
+      -e control.tpm treated.tpm \
+      -i events.ioe -o comparison >run.log 2>&1
+    test -s comparison.dpsi
+    test -s comparison.psivec
+    grep -F 'G1;SE:chr1:100-201:300-401:+' comparison.dpsi >/dev/null
+    grep -F 'G1;SE:chr1:100-201:300-401:+' comparison.psivec >/dev/null
+    ;;
+
+  clustering)
+    new_tmp
+    cat > input.dpsi <<'EOF'
+event_id	comparison_dPSI	comparison_p-value
+event1	0.80	0.001
+event2	0.78	0.001
+event3	-0.80	0.001
+event4	-0.78	0.001
+EOF
+    cat > input.psivec <<'EOF'
+event_id	c1r1	c1r2	c2r1	c2r2
+event1	0.10	0.10	0.90	0.90
+event2	0.12	0.11	0.88	0.90
+event3	0.90	0.90	0.10	0.10
+event4	0.88	0.90	0.12	0.10
+EOF
+    suppa.py clusterEvents -d input.dpsi -p input.psivec \
+      -g 1-2,3-4 -e 0.10 -n 2 -c DBSCAN -o clusters >run.log 2>&1
+    test -s clusters.clustvec
+    test -s clusters_scores.log
+    test "$(wc -l < clusters.clustvec)" -eq 4
+    grep -F 'Cluster 0 contains 2 events' clusters_scores.log >/dev/null
+    grep -F 'Cluster 1 contains 2 events' clusters_scores.log >/dev/null
+    ;;
+
+  helpers)
+    new_tmp
+    cat > values.psi <<'EOF'
+event_id	a1	a2	b1	b2
+event1	0.1	0.2	0.8	0.9
+EOF
+    mkdir plots
+    generate_boxplot_event.py -i values.psi -e event1 \
+      -g 1-2,3-4 -c control,treated -o plots >plot.log 2>&1
+    test -s plots/event1.png
+    test "$(od -An -tx1 -N8 plots/event1.png | tr -d ' \n')" = '89504e470d0a1a0a'
+    cat > samples.txt <<'EOF'
+sample-a	sample-b	sample-c	sample-d
+1	2	3	4
+EOF
+    split_file.R samples.txt sample-a,sample-b sample-c,sample-d first.tsv second.tsv >split.log 2>&1
+    test -s first.tsv
+    test -s second.tsv
+    cat > ensembl.txt <<'EOF'
+sample
+tx1|ENST000001	1
+tx2|ENST000002	2
+EOF
+    format_Ensembl_ids.R ensembl.txt
+    test -s ensembl_formatted.txt
+    cat > refseq.fa <<'EOF'
+>1234567890123TX1 chr=chr1:1-10
+ACGT
+>1234567890123TX1 chr=chr1:1-10
+ACGT
+EOF
+    format_unique_fasta_RefSeq_annotation.py refseq.fa unique.fa discarded.txt >fasta.log 2>&1
+    test -s unique.fa
+    test -s discarded.txt
+    for script in /opt/suppa/rmats_to_suppa_ids_*.pl; do perl -c "$script" >/dev/null; done
+    Rscript -e 'stopifnot(all(vapply(c("scales","ggplot2","ggrepel"), requireNamespace, logical(1), quietly=TRUE)))'
+    ;;
+
+  *)
+    echo "usage: suppa-smoke {buildtime|identity|interfaces|events|quantification|differential|clustering|helpers}" >&2
+    exit 64
+    ;;
+esac

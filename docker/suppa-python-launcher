@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+case "${0##*/}" in
+  suppa|suppa.py)
+    script=/opt/suppa/suppa.py
+    ;;
+  multipleFieldSelection.py)
+    script=/opt/suppa/multipleFieldSelection.py
+    ;;
+  format_unique_fasta_RefSeq_annotation.py)
+    script=/opt/suppa/scripts/format_unique_fasta_RefSeq_annotation.py
+    ;;
+  generate_boxplot_event.py)
+    script=/opt/suppa/scripts/generate_boxplot_event.py
+    ;;
+  *)
+    echo "suppa-python-launcher: unsupported command name: ${0##*/}" >&2
+    exit 64
+    ;;
+esac
+
+exec python3 "$script" "$@"

@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+case "${0##*/}" in
+  Volcano_MA_plot.R)
+    script=/opt/suppa/scripts/Volcano_MA_plot.R
+    ;;
+  format_Ensembl_ids.R)
+    script=/opt/suppa/scripts/format_Ensembl_ids.R
+    ;;
+  split_file.R)
+    script=/opt/suppa/scripts/split_file.R
+    ;;
+  *)
+    echo "suppa-r-launcher: unsupported command name: ${0##*/}" >&2
+    exit 64
+    ;;
+esac
+
+exec Rscript "$script" "$@"

@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-suppa-v2.4-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "de8106af5e94a359c2306daafbdc01b8d3eee6ca29664c136ad8e567ee171ed0",
+  "wrapper_sha256": "2adc96aae0c0349ee94dd3bedea5b99d08ffe26c7592cec21daef8677abe14cd"
+}

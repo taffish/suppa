@@ -1,0 +1,2 @@
+<taf-app:container:ghcr.io/taffish/suppa:2.4-r1>
+suppa.py ::*ARGV*::
