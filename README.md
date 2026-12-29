@@ -1,56 +1,33 @@
-# suppa
+# SUPPA2
 
-`suppa` packages [SUPPA2](https://github.com/comprna/SUPPA) for TAFFISH. SUPPA2 generates local alternative-splicing or transcript events, calculates PSI values, tests differential splicing or transcript usage, and clusters significant events across conditions.
+SUPPA2 quantifies alternative splicing from transcript abundances and tests for differences between conditions.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `suppa`
-- command: `taf-suppa`
-- kind: `tool`
-- TAFFISH version: `2.4-r1`
-- container: `ghcr.io/taffish/suppa:2.4-r1`
-- TAFFISH app license: Apache-2.0
-- upstream release: [`v2.4`](https://github.com/comprna/SUPPA/releases/tag/v2.4), commit `cda335d4a028c1af3ade440b856df61753f18a99`
-- upstream source license: MIT
-- upstream runtime banner: `SUPPA 2.3`
+**TAFFISH Tool** · `suppa` · `2.4-r1` · [Upstream](https://github.com/comprna/SUPPA) · [TAFFISH Hub](https://taffish.github.io/en/apps/suppa/2.4-r1/)
 
-The version difference is upstream behavior, not a packaging substitution: the official `v2.4` source still hard-codes `SUPPA 2.3` in `suppa.py --version`. The container pins and verifies the official v2.4 source archive, commit, and SHA-256 while also testing the real runtime banner.
-
-## What This App Packages
-
-The default command is upstream `suppa.py`, exposed through a minimal interpreter launcher because the official file has no executable shebang. The launcher only selects the pinned upstream script and invokes `python3`; it does not translate SUPPA arguments or results.
-
-The complete core SUPPA2 command surface is included:
-
-- `generateEvents`: generate local AS events (`ioe`) or transcript events (`ioi`) from exon records in GTF.
-- `psiPerEvent`: calculate event PSI from an IOE file and transcript expression.
-- `psiPerIsoform`: calculate within-gene transcript PSI from GTF and expression.
-- `diffSplice`: perform empirical or classical differential splicing/transcript-usage analysis.
-- `clusterEvents`: cluster significant events using DBSCAN or OPTICS.
-- `joinFiles`: combine multiple PSI or TPM tables.
-
-The tagged source's standalone helpers are also retained and callable: `multipleFieldSelection.py`, `format_unique_fasta_RefSeq_annotation.py`, `generate_boxplot_event.py`, `format_Ensembl_ids.R`, `split_file.R`, `Volcano_MA_plot.R`, and the three `rmats_to_suppa_ids_*_events.pl` converters.
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## Installation
 
-```sh
-taf install suppa
-```
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-Wrapper help and identity:
+Container platforms: `linux/amd64`, `linux/arm64`.
 
 ```sh
-taf-suppa --help
-taf-suppa --version
+taf update
+taf install suppa 2.4-r1
 ```
 
-Upstream help and runtime identity:
+## Quick Start
+
+Use transcript annotations in `annotation.gtf` and a fresh `events` prefix.
 
 ```sh
-taf-suppa -- --help
-taf-suppa -- --version
-taf-suppa suppa.py generateEvents --help
+taf-suppa-v2.4-r1 suppa.py generateEvents  -i annotation.gtf -o events -f ioe -e SE
 ```
+
+Check the resulting `.ioe` file for skipped-exon event identifiers.
 
 ## Usage
 
@@ -119,7 +96,17 @@ embedded quotes is insufficient in the current command-mode implementation;
 the exact form above is covered by the generated-wrapper regression. Paths
 without spaces use ordinary shell quoting.
 
-## Inputs
+### TAFFISH help
+
+```sh
+taf-suppa-v2.4-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/suppa/2.4-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs
 
 | Input | Meaning | Important requirements |
 | --- | --- | --- |
@@ -131,20 +118,94 @@ without spaces use ordinary shell quoting.
 
 SUPPA does not overwrite all output names uniformly: commands append fixed suffixes such as `.ioe`, `.ioi`, `.psi`, `_isoform.psi`, `.dpsi`, `.psivec`, `.clustvec`, or `_scores.log`. Choose output prefixes in a writable mounted working directory and check for existing files before running.
 
-## Container Contents and Dependency Closure
+## Technical Details
+
+Release: [v2.4-r1](https://github.com/taffish/suppa/tree/v2.4-r1) · [Package manifest](https://github.com/taffish/suppa/blob/3077e0b9a8687276477a298ed7cfe0bf09dd27cb/taffish.toml) · Image: `ghcr.io/taffish/suppa:2.4-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`suppa` packages [SUPPA2](https://github.com/comprna/SUPPA) for TAFFISH. SUPPA2 generates local alternative-splicing or transcript events, calculates PSI values, tests differential splicing or transcript usage, and clusters significant events across conditions.
+
+Package identity:
+
+- name: `suppa`
+- command: `taf-suppa`
+- kind: `tool`
+- TAFFISH version: `2.4-r1`
+- container: `ghcr.io/taffish/suppa:2.4-r1`
+- TAFFISH app license: Apache-2.0
+- upstream release: [`v2.4`](https://github.com/comprna/SUPPA/releases/tag/v2.4), commit `cda335d4a028c1af3ade440b856df61753f18a99`
+- upstream source license: MIT
+- upstream runtime banner: `SUPPA 2.3`
+
+The version difference is upstream behavior, not a packaging substitution: the official `v2.4` source still hard-codes `SUPPA 2.3` in `suppa.py --version`. The container pins and verifies the official v2.4 source archive, commit, and SHA-256 while also testing the real runtime banner.
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+The default command is upstream `suppa.py`, exposed through a minimal interpreter launcher because the official file has no executable shebang. The launcher only selects the pinned upstream script and invokes `python3`; it does not translate SUPPA arguments or results.
+
+The complete core SUPPA2 command surface is included:
+
+- `generateEvents`: generate local AS events (`ioe`) or transcript events (`ioi`) from exon records in GTF.
+- `psiPerEvent`: calculate event PSI from an IOE file and transcript expression.
+- `psiPerIsoform`: calculate within-gene transcript PSI from GTF and expression.
+- `diffSplice`: perform empirical or classical differential splicing/transcript-usage analysis.
+- `clusterEvents`: cluster significant events using DBSCAN or OPTICS.
+- `joinFiles`: combine multiple PSI or TPM tables.
+
+The tagged source's standalone helpers are also retained and callable: `multipleFieldSelection.py`, `format_unique_fasta_RefSeq_annotation.py`, `generate_boxplot_event.py`, `format_Ensembl_ids.R`, `split_file.R`, `Volcano_MA_plot.R`, and the three `rmats_to_suppa_ids_*_events.pl` converters.
+
+</details>
+
+<details>
+<summary>Installation notes and alternatives</summary>
+
+```sh
+taf install suppa
+```
+
+Wrapper help and identity:
+
+```sh
+taf-suppa --help
+taf-suppa --version
+```
+
+Upstream help and runtime identity:
+
+```sh
+taf-suppa -- --help
+taf-suppa -- --version
+taf-suppa suppa.py generateEvents --help
+```
+
+</details>
+
+<details>
+<summary>Container Contents and Dependency Closure</summary>
 
 Core Python code is installed directly from the checksum-pinned official v2.4 source. Debian 12 supplies Python 3, NumPy, pandas, SciPy, scikit-learn, statsmodels, and Matplotlib. Perl supplies the rMATS conversion helpers. R plus `scales`, `ggplot2`, and `ggrepel` supplies the official R helpers and plotting template. Matplotlib uses the non-interactive `Agg` backend, so PNG generation does not require a display server.
 
 The image retains the upstream README, MIT license, scripts, original source archive, exact source provenance, and package inventories. Package caches, headers, static libraries, bytecode caches, man pages, and non-license Debian documentation are removed from the same final filesystem layer.
 
-## Resources, Platform, and GUI Status
+</details>
+
+<details>
+<summary>Resources, Platform, and GUI Status</summary>
 
 - Native image platforms: `linux/amd64` and `linux/arm64`.
 - SUPPA is CPU-only and has no bundled database, model download, GPU, MPI, port, or network requirement.
 - Memory and runtime scale with the annotation, numbers of events/samples, and differential-analysis method.
 - The upstream repository has no package extra, console entry-point metadata, desktop app, web service, plugin registry, or official companion GUI. `generateEvents` can emit a GTF track for external UCSC Genome Browser visualization, and helper scripts can emit static plots; neither is an interactive GUI surface in this app.
 
-## Boundaries and Upstream Quirks
+</details>
+
+<details>
+<summary>Boundaries and Upstream Quirks</summary>
 
 - Transcript quantification, alignment, annotation acquisition, and the UCSC Genome Browser are separate tools and are not bundled.
 - Full scientific validity depends on matched transcript IDs, appropriate biological replicates, valid GTF structure, and method-specific assumptions; the packaging smoke is not a substitute for study validation.
@@ -153,7 +214,10 @@ The image retains the upstream README, MIT license, scripts, original source arc
 - Automatic command mode has the documented literal-quote boundary for values containing whitespace; this is a TAFFISH runtime limitation, not a SUPPA parser change.
 - `diffSplice -m empirical` is the primary uncertainty-aware method described upstream; `classical` is intended for sufficiently replicated conditions. Consult the upstream manual for method selection and advanced options.
 
-## Testing
+</details>
+
+<details>
+<summary>Testing</summary>
 
 Independent offline smoke modes verify:
 
@@ -164,7 +228,13 @@ Independent offline smoke modes verify:
 
 These tiny deterministic fixtures validate packaging and dependency closure, not production-scale performance or biological conclusions.
 
+</details>
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: MIT.
 
 TAFFISH packaging files are Apache-2.0 licensed. The bundled upstream SUPPA source remains under its MIT license in `/opt/suppa/LICENSE.txt`.
 
@@ -174,3 +244,7 @@ Please cite the upstream papers as appropriate:
 - Alamancos GP et al. *Leveraging transcript quantification for fast computation of alternative splicing profiles.* RNA 21(9), 1521-1531 (2015). [PMID 26179515](https://pubmed.ncbi.nlm.nih.gov/26179515/).
 
 Upstream manual: <https://github.com/comprna/SUPPA/blob/v2.4/README.md>
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
