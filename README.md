@@ -8,6 +8,16 @@ SUPPA2 quantifies alternative splicing from transcript abundances and tests for 
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+SUPPA2 2.4 still reports SUPPA 2.3. Use the default `suppa.py` or its alias `suppa` with a subcommand for splicing analyses. Name individual helper scripts after the launcher.
+
+- **Tables and identifiers** — `multipleFieldSelection.py`, `format_unique_fasta_RefSeq_annotation.py`, `format_Ensembl_ids.R` and `split_file.R`.
+- **Event conversion** — `rmats_to_suppa_ids_A3_events.pl`, `rmats_to_suppa_ids_A5_events.pl` and `rmats_to_suppa_ids_SE_events.pl`.
+- **Plots** — `generate_boxplot_event.py` generates event box plots. `Volcano_MA_plot.R` is an example with hard-coded paths that must be edited for your files.
+
+Transcript quantification and alignment tools are separate.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
